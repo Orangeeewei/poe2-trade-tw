@@ -1,0 +1,31 @@
+{
+  "_readme": "tools/ee2-patch.py 用的人工對照表。key 是 EE2 英文 stats.ndjson 裡的 ref(佔位符寫 #),value 是遊戲裡實際會出現的中文句子,可以給多句(拼法沒把握就多寫幾種,EE2 會逐句比對,多寫不會有副作用)。data/stat-templates.json 查得到的就不必寫在這裡,寫了會蓋過它。",
+
+  "_note_strike": "data/stat-templates.json 把 Strike 誤收成「風暴」(跟 Storm 撞句),在這裡蓋掉。",
+  "# to Level of all Strike Skill Gems": [
+    "#全部打擊技能寶石等級"
+  ],
+
+  "_note_ingame": "以下兩條照遊戲裡實際跳出來的文字,對照表給的譯法是錯的。",
+  "#% increased Expedition Explosive Area of Effect in Map": [
+    "增加#%地圖中探險炸藥的範圍效果"
+  ],
+  "The first unearthed Runic Monster will be a Rare Monster in Map": [
+    "地圖中前#名出土的符文怪物會是稀有怪物",
+    "地圖中首名出土的符文怪物會是稀有怪物"
+  ],
+
+  "_note_unverified": "以下三條 poe2db 的 /tw/ 頁面到現在還是英文(官方沒翻或沒同步),是照同系列詞綴的句型推的,遇到實際掉落物再對一次。",
+  "Notable Passive Skills in Radius also grant #% to Cold Resistance": [
+    "範圍內核心天賦也會賦予 #%冰冷抗性"
+  ],
+  "Notable Passive Skills in Radius also grant #% to Lightning Resistance": [
+    "範圍內核心天賦也會賦予 #%閃電抗性"
+  ],
+  "Expeditions contain 1 Vaal Relic in Map": [
+    "地圖中的探險含有#個瓦爾聖物",
+    "地圖中的探險含有1個瓦爾聖物",
+    "地圖中的探險含有#個瓦爾遺物",
+    "地圖中的探險含有1個瓦爾遺物"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "_readme": "EE2 不認得,或認得但英文名過期的傳奇。用 `python tools/ee2-patch.py missing` 找出還有哪些。",
+  "_fields": "refName 是英文名、base 是英文底材(都照交易站 api/trade2/data/items 的 name / type),name 是遊戲裡顯示的中文名。同一件傳奇有兩種底材(一般、符鍛/符煉)就寫兩筆。",
+  "_how": "EE2 的資料產生器拿不到新傳奇的名字時,會留一筆只有底材、沒有名字的空殼,查價跳「未知物品」—— 空殼找得到就填進去,找不到就新增一筆。有 rename_from 的是 GGG 改過英文名:EE2 認得這件,但拿舊名去交易站搜會搜不到,所以是把 EE2 那筆的英文名改掉,不是新增。",
+
+  "uniques": [
+    { "refName": "Reverie",             "base": "Shaman Mantle",              "name": "綺夢" },
+    { "refName": "Reverie",             "base": "Runemastered Shaman Mantle", "name": "綺夢" },
+    { "refName": "Eshtera's Path",      "base": "Ring",                       "name": "艾許特拉之路" },
+    { "refName": "Safrin's Resolve",    "base": "Ring",                       "name": "薩弗林的決心" },
+    { "refName": "Zaida's Longevity",   "base": "Ring",                       "name": "扎伊達的長壽" },
+
+    { "refName": "Byrnabas",            "base": "Wide Belt",                  "name": "布萊納巴斯", "rename_from": "Brynabas" },
+    { "refName": "The Road Warrior",    "base": "Raider Plate",               "name": "無畏戰士",   "rename_from": "The Immortan" },
+    { "refName": "Splinter of Lorrata", "base": "Hardwood Spear",             "name": "蘿拉塔裂片", "rename_from": "Splinter of Loratta" },
+    { "refName": "Splinter of Lorrata", "base": "Runeforged Hardwood Spear",  "name": "蘿拉塔裂片", "rename_from": "Splinter of Loratta" }
+  ]
+}

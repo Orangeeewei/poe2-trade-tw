@@ -1,0 +1,14 @@
+{
+  "_readme": "EE2 連英文資料都沒收的詞綴。這種不是翻譯問題,英文玩家一樣查不了,所以整條(含交易站 stat id)都要自己補。用 `python tools/ee2-patch.py missing` 找出還有哪些沒收,id 直接抄交易站 API 給的。",
+  "_fields": "ref 照 EE2 的習慣寫,數值位置用 #、不帶正號;matchers 是遊戲裡實際跳出來的中文(帶正號沒關係,工具會自動多補一句沒有正號的);better 1 代表數字越大越好,-1 反之。",
+
+  "entries": [
+    {
+      "_note": "探險碑牌後綴。poe2db /tw/ 有中文,EE2 0.16.3 的英文 stats.ndjson 沒有這條。",
+      "ref": "Expeditions have #% Surpassing chance to contain an additional Verisium Remnant",
+      "better": 1,
+      "trade": { "ids": { "explicit": ["explicit.stat_3653794255"] } },
+      "matchers": ["探險擁有+#%滿溢機率含有額外一個維里西姆遺物"]
+    }
+  ]
+}

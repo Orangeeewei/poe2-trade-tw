@@ -1,0 +1,9 @@
+# 打包產物放 GitHub Release,不進版控
+dist/
+
+# Python 快取
+__pycache__/
+*.pyc
+
+# 巴哈姆特發文草稿(未定稿)
+巴哈發文.*
