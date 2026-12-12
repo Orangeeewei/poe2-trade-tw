@@ -7,15 +7,6 @@ const LS_KEYS = { items: 'lscache-trade2items', stats: 'lscache-trade2stats', st
 const READY_EVENT = 'p2t-data-ready'
 const LOG = '[POE2 Trade zh]'
 
-let addScript = (file) => {
-  var s = document.createElement('script')
-  s.src = chrome.runtime.getURL(file)
-  s.onload = function () {
-    this.remove()
-  }
-  ;(document.head || document.documentElement).appendChild(s)
-}
-
 // 通知 inject.js 資料已就緒(或確定沒有資料可寫,別再等)
 let notifyReady = () => {
   try { document.documentElement.setAttribute('data-p2t-ready', '1') } catch (e) { /* ignore */ }
@@ -59,11 +50,14 @@ let writeTranslation = (translation) => {
 }
 
 let main = () => {
-  addScript('js/inject.js')
-  addScript('js/copy-en.js')
-  addScript('js/translate.zh_TW.js')
+  // inject.js / copy-en.js / translate.zh_TW.js 由 manifest 以 world: MAIN 在 document_start 直接載入。
+  // 以前用 <script src> 注入是非同步的,停用快取時會輸給網站自己的程式,搜尋介面整片退回英文。
+  // inject.js 要從頁面層抓擴充內的介面字典,這裡告訴它擴充的網址。
+  try { document.documentElement.setAttribute('data-p2t-base', chrome.runtime.getURL('')) } catch (e) { /* ignore */ }
 
-  chrome.storage.local.get(['updated'], ({ updated }) => {
+  chrome.storage.local.get(['updated', 'language'], ({ updated, language }) => {
+    // 給 inject.js 下次載入時同步判斷要不要把網站介面切成中文
+    try { localStorage['p2t-lang'] = language || 'zh_tw' } catch (e) { /* ignore */ }
     let localUpdated = 0
     try { localUpdated = +(localStorage['local-updated'] || 0) } catch (e) { /* ignore */ }
     // 資料有更新,或 key 被清掉(網站清快取/使用者清站台資料)→ 重寫
@@ -86,4 +80,7 @@ let main = () => {
   })
 }
 
+if (location.hash === '#p2t-reload') {
+  try { chrome.runtime.sendMessage({ type: 'p2t-dev-reload' }).catch(() => {}) } catch (e) { /* ignore */ }
+}
 main()

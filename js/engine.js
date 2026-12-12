@@ -40,6 +40,7 @@
   }
 
   let uiMap = null;          // 小寫標籤 -> 中文
+  let leagueMap = null;      // 聯盟選單整串英文 -> 中文(ui-labels 裡「PoE2 - 」開頭的條目)
   let nameMap = null;        // 精確英文名 -> 中文
   let keepNames = null;      // 官方保留英文的名稱(整行)→ 不得翻其中任何片段
   let multiWordRegex = null; // 多字名稱的子字串比對
@@ -52,6 +53,7 @@
   let statTemplatesLower = null; // 詞綴模板小寫索引:精確桶落空時的後備(站方字串偶有 Rate/rate 大小寫差異)
   let modNames = null;       // 進階詞綴徽章:詞綴群組英文名 -> 中文
   let modTags = null;        // 進階詞綴徽章:來源標籤英文 -> 中文(Fractured/Desecrated/Crafted)
+  let affixNames = null;     // 魔法物品前後綴名、稀有物品隨機名用字(json/item-affix-names.zh_TW.json)
   const statRegexCache = new Map();
 
   const CJK_RE = /[一-鿿]/;
@@ -173,9 +175,11 @@
       const stripped = en.replace(/\s*[:：]\s*$/, '');
       if (stripped !== en) uiMap.set(stripped.toLowerCase(), zh.replace(/\s*[:：]\s*$/, ''));
     }
+    leagueMap = new Map();
     for (const [en, zh] of Object.entries((tradeUi && tradeUi.labels) || {})) {
       if (en.startsWith('_')) continue;
       uiMap.set(en.toLowerCase(), zh);
+      if (en.startsWith('PoE2 - ')) leagueMap.set(en, zh);
     }
 
     nameMap = new Map();
@@ -423,6 +427,45 @@
     return false;
   }
 
+  // 物品名組字照遊戲 ClientStrings(繁中):
+  //   MagicNamePrefix「{前綴}{底材}」、MagicNameSuffix「{底材} {後綴}」、MagicNamePrefixSuffix「{前綴}{後綴}{底材}」
+  //   RareNameFormat2Words「{前字}{後字}」(後字的中文本身帶前導空白)
+  function setAffixNames(affix) {
+    const m = (o) => new Map(Object.entries(o || {}));
+    affixNames = affix && affix.magicPrefix ? {
+      magicPrefix: m(affix.magicPrefix), magicSuffix: m(affix.magicSuffix),
+      rarePrefix: m(affix.rarePrefix), rareSuffix: m(affix.rareSuffix),
+    } : null;
+  }
+
+  function translateItemName(s) {
+    if (!affixNames || !nameMap || s.length > 80) return null;
+    const w = s.split(' ');
+    if (w.length < 2) return null;
+    const A = affixNames;
+    // 稀有:前字 + 後字,兩邊都要在隨機名字表
+    for (let k = 1; k < w.length; k++) {
+      const pre = A.rarePrefix.get(w.slice(0, k).join(' '));
+      const suf = pre && A.rareSuffix.get(w.slice(k).join(' '));
+      if (suf) return pre + suf;
+    }
+    // 魔法:底材要是已知名稱,前後綴至少一個,且都在詞綴名稱表
+    for (let p = 0; p <= Math.min(3, w.length - 1); p++) {
+      const pre = p ? A.magicPrefix.get(w.slice(0, p).join(' ')) : '';
+      if (p && !pre) continue;
+      for (let q = w.length; q > p; q--) {
+        if (!p && q === w.length) continue;
+        const suf = q < w.length ? A.magicSuffix.get(w.slice(q).join(' ')) : '';
+        if (q < w.length && !suf) continue;
+        const base = nameMap.get(w.slice(p, q).join(' '));
+        if (!base) continue;
+        if (pre && suf) return pre + suf + base;
+        return pre ? pre + base : base + ' ' + suf;
+      }
+    }
+    return null;
+  }
+
   // 翻譯單一文字節點。replace 的替換值一律用函式回傳,避免譯文含 $ 被當特殊樣式。
   function translateTextNode(node) {
     const raw = node.nodeValue;
@@ -459,6 +502,14 @@
     if (exact) {
       if (isKept()) return false;
       setNodeValue(node, raw.replace(trimmed, () => exact));
+      return true;
+    }
+
+    // 2a) 魔法/稀有物品名:「前綴 底材 後綴」或「隨機前字 後字」
+    const itemName = translateItemName(trimmed);
+    if (itemName) {
+      if (isKept()) return false;
+      setNodeValue(node, raw.replace(trimmed, () => itemName));
       return true;
     }
 
@@ -736,8 +787,23 @@
     for (const el of root.querySelectorAll(ATTR_SEL)) translateElAttrs(el);
   }
 
+  // 聯盟選單在 vue-multiselect 禁區裡,上面的流程都不碰;這裡只換整串完全相同的聯盟名。
+  // 換的是文字節點本身,Vue 切聯盟時改 nodeValue → characterData 觸發重掃 → 再換一次。
+  function leaguePass() {
+    if (!leagueMap || !leagueMap.size) return;
+    for (const el of document.querySelectorAll('.multiselect__single, .multiselect__option span')) {
+      // Vue 3 在文字前後各留一個空字串錨點,所以逐一看直屬文字節點
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3) continue;
+        const zh = leagueMap.get(n.nodeValue.trim());
+        if (zh) { n.__p2tSet = zh; n.nodeValue = zh; }
+      }
+    }
+  }
+
   function walk(root) {
     if (!uiMap) return;
+    leaguePass();
     root = root || document.body;
     if (!root) return;
     statLinePass(root);
@@ -836,15 +902,17 @@
     try {
       const { language } = await chrome.storage.local.get('language');
       if (language !== 'zh_tw') return; // 只在台服繁中模式啟用(字典為 zh_TW)
-      const [dict, stats, tradeUi, legacyUi, modn] = await Promise.all([
+      const [dict, stats, tradeUi, legacyUi, modn, affix] = await Promise.all([
         loadJson('data/dict.json'),
         loadJson('data/stat-templates.json'),
         loadJson('json/ui-labels.trade.json'),
         loadJson('json/translate.zh_TW.json'),
         loadJson('json/mod-names.zh_TW.json'),
+        loadJson('json/item-affix-names.zh_TW.json'),
       ]);
       if (!dict || !dict.names) return;
       buildIndexes(dict, tradeUi, legacyUi, stats, modn);
+      setAffixNames(affix);
       walk(document.body);
       startObserver();
       console.log(

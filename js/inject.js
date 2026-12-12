@@ -64,12 +64,80 @@
     return readData(endpoint);
   };
 
+  // ---- 網站介面文字 ----
+  // 1.0 起網站改用 gettext 目錄(window.localeContext),舊的全域 __ 字典沒人讀了,按鈕、欄位名稱都退回英文。
+  // 這個翻譯器在語系等於英文時直接回原文,所以把 <html lang> 改成 zh-TW(網站開機時讀它決定語系,
+  // 會順便載官方的 zh_TW 目錄),再把本擴充的介面字典當成另一份 zh_TW 來源加進去,官方有的以官方為準。
+  // 使用者選「還原英文」時不動(app.js 把選項記在 localStorage 的 p2t-lang)。
+  const UI_SRC = '/__p2t/ui.zh_TW.json';
+  let uiZh = false;
+  try { uiZh = localStorage.getItem('p2t-lang') !== 'us'; } catch (e) { /* ignore */ }
+  if (uiZh) {
+    try { document.documentElement.lang = 'zh-TW'; } catch (e) { /* ignore */ }
+    let ctx;
+    try {
+      Object.defineProperty(window, 'localeContext', {
+        configurable: true,
+        enumerable: true,
+        get: () => ctx,
+        set: (v) => {
+          ctx = v;
+          try { if (v && v.addTranslationSource) v.addTranslationSource({ zh_TW: location.origin + UI_SRC }); } catch (e) { /* ignore */ }
+        },
+      });
+    } catch (e) { /* ignore */ }
+  }
+
+  // json/translate.zh_TW.json({英文: 中文})→ 網站的 gettext 目錄格式
+  const toCatalog = (dict) => {
+    const t = {};
+    Object.keys(dict || {}).forEach((k) => {
+      if (typeof dict[k] === 'string' && dict[k]) t[k] = { msgid: k, msgstr: [dict[k]] };
+    });
+    return { charset: 'utf-8', headers: { Language: 'zh_TW', 'Plural-Forms': 'nplurals=1; plural=0;' }, translations: { '': t } };
+  };
+  const uiCatalog = () => {
+    const base = document.documentElement && document.documentElement.getAttribute('data-p2t-base');
+    if (!base) return Promise.resolve(toCatalog({}));
+    return origFetch(base + 'json/translate.zh_TW.json').then((r) => r.json()).then(toCatalog, () => toCatalog({}));
+  };
+
+  // 介面語系改成 zh-TW 後,網站打 API 會帶 Accept-Language: zh-TW;改回英文,
+  // 物品資料維持英文原文(copy-en.js、result.js 都靠英文原文比對)。
+  const englishApi = (input, init) => {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!uiZh || url.indexOf('/api/') < 0 || !init || !init.headers) return init;
+    const h = init.headers;
+    if (typeof Headers !== 'undefined' && h instanceof Headers) {
+      const nh = new Headers(h);
+      if (nh.has('Accept-Language')) nh.set('Accept-Language', 'en-US');
+      return Object.assign({}, init, { headers: nh });
+    }
+    if (typeof h === 'object' && !Array.isArray(h)) {
+      const nh = Object.assign({}, h);
+      Object.keys(nh).forEach((k) => { if (k.toLowerCase() === 'accept-language') nh[k] = 'en-US'; });
+      return Object.assign({}, init, { headers: nh });
+    }
+    return init;
+  };
+
   // ---- fetch ----
   const origFetch = window.fetch;
   if (typeof origFetch === 'function') {
     window.fetch = function (input, init) {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (url.indexOf(UI_SRC) >= 0) {
+        return uiCatalog().then((c) => new Response(JSON.stringify(c), {
+          status: 200,
+          statusText: 'OK',
+          headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        }));
+      }
       const endpoint = endpointOf(input);
-      if (!endpoint) return origFetch.apply(this, arguments);
+      if (!endpoint) {
+        if (arguments.length > 1) return origFetch.call(this, input, englishApi(input, init));
+        return origFetch.apply(this, arguments);
+      }
       const args = arguments;
       return getData(endpoint).then((body) => {
         if (!body) return origFetch.apply(window, args);

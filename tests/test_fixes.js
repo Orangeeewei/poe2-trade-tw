@@ -21,7 +21,7 @@ console.log('=== PART B: engine.js advanced-mod-info suffix strip (real engine.j
 let src = fs.readFileSync(PROJ + '/js/engine.js', 'utf8');
 src = src.replace(
   /if \(document\.readyState === 'loading'\) \{[\s\S]*?\n  \}\n\}\)\(\);\s*$/,
-  'Object.assign(__hook, { buildIndexes, translateTextNode, translateLine, translateBadge });\n})();'
+  'Object.assign(__hook, { buildIndexes, translateTextNode, translateLine, translateBadge, setAffixNames, translateItemName });\n})();'
 );
 if (!/Object\.assign\(__hook/.test(src)) { console.log('FAIL could not inject hook into engine.js'); fail++; }
 const hook = {};
@@ -33,6 +33,20 @@ const tradeUi = JSON.parse(fs.readFileSync(PROJ + '/json/ui-labels.trade.json', 
 const legacyUi = JSON.parse(fs.readFileSync(PROJ + '/json/translate.zh_TW.json', 'utf8'));
 const modn = JSON.parse(fs.readFileSync(PROJ + '/json/mod-names.zh_TW.json', 'utf8'));
 hook.buildIndexes(dict, tradeUi, legacyUi, stats, modn);
+
+// 魔法/稀有物品名(json/item-affix-names.zh_TW.json,組字照 ClientStrings)
+{
+  hook.setAffixNames(JSON.parse(fs.readFileSync(PROJ + '/json/item-affix-names.zh_TW.json', 'utf8')));
+  const bow = dict.names['Cultist Bow'] || null;
+  checkTrue('Cultist Bow 在名稱字典', bow);
+  check('魔法 前綴+後綴 → 前綴後綴底材', hook.translateItemName('Crackling Cultist Bow of the Panther'), '劈哩啪啦的豹之' + bow);
+  check('魔法 只有前綴 → 前綴底材', hook.translateItemName('Crackling Cultist Bow'), '劈哩啪啦的' + bow);
+  check('魔法 只有後綴 → 底材 後綴', hook.translateItemName('Cultist Bow of the Panther'), bow + ' 豹之');
+  check('稀有隨機名', hook.translateItemName('Tranquil Urge'), '寧靜 迅步');
+  check('只有底材不當魔法名', hook.translateItemName('Cultist Bow'), null);
+  check('不認得的字不動', hook.translateItemName('Crackling Banana of the Panther'), null);
+  check('物件內建屬性名不誤判', hook.translateItemName('constructor toString'), null);
+}
 
 // EXACT regex + strip logic as edited into engine.js statLinePass
 const ADV_RE = /\s*([PS]\d+\s*\[\d+(?:\s*[—–-]\s*\d+)?\].*)$/;

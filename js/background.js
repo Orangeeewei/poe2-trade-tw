@@ -1,6 +1,6 @@
 // 翻譯資料的組法版本:組法改了(例如道具名稱改用 dict.json 對照)就 +1,
 // refreshCacheIfStale 看到存的版本不同會重組一次,不必等 24 小時快取過期。
-const TRANSLATION_BUILD = 3
+const TRANSLATION_BUILD = 6
 
 chrome.storage.onChanged.addListener((changes) => {
   for (let key in changes) {
@@ -92,6 +92,75 @@ let translateItems = (items, names, legacy) => {
   return stats
 }
 
+// 篩選器詞綴的中文:台服同 id 優先。台服交易站收的詞綴比國際服少(1.0 開服時少約 3 成,大多是
+// crafted/fractured 版本),沒有同 id 就找同一個 stat hash 在其他分類的中文,再沒有就套 stat-templates 的官方模板。
+// 篩選器(filters API):結構一律用國際服的,台服只拿來對 id 換文字。
+// 以前直接整份換成台服的,台服多出或少掉的篩選、選項會跟著進來 → 規則是清單只能是國際服的。
+let overlayFilters = (filters, zh_filters) => {
+  let count = { total: 0, translated: 0 }
+  if (!filters || !Array.isArray(filters.result)) return count
+  let byId = (arr) => new Map((arr || []).map((x) => [String(x.id), x]))
+  let zhGroups = byId(zh_filters && zh_filters.result)
+  filters.result.forEach((group) => {
+    let zg = zhGroups.get(String(group.id))
+    if (!zg) return
+    if (zg.title) group.title = zg.title
+    let zhFilters = byId(zg.filters)
+    ;(group.filters || []).forEach((f) => {
+      count.total++
+      let zf = zhFilters.get(String(f.id))
+      if (!zf) return
+      if (zf.text) { f.text = zf.text; count.translated++ }
+      let zhOpts = byId(zf.option && zf.option.options)
+      ;((f.option && f.option.options) || []).forEach((o) => {
+        let zo = zhOpts.get(String(o.id))
+        if (zo && zo.text) o.text = zo.text
+      })
+    })
+  })
+  return count
+}
+
+let fillStatText = (stats, zh_stats, templates) => {
+  let hashOf = (id) => id.slice(id.indexOf('.') + 1)
+  let byId = {}
+  let byHash = {}
+  let labelOf = {}
+  zh_stats.result.forEach((category) => {
+    if (category.id && category.label) labelOf[category.id] = category.label
+    category.entries.forEach((item) => {
+      byId[item.id] = item.text
+      if (!(hashOf(item.id) in byHash)) byHash[hashOf(item.id)] = item.text
+    })
+  })
+  let lower = null
+  let fromTemplate = (text) => {
+    if (!templates) return null
+    let key = text.replace(/#/g, '{}')
+    let cands = templates[key]
+    if (!cands) {
+      lower = lower || new Map(Object.keys(templates).map((k) => [k.toLowerCase(), templates[k]]))
+      cands = lower.get(key.toLowerCase())
+    }
+    return cands && cands[0] && cands[0].zh ? cands[0].zh.replace(/\{\d+\}/g, '#') : null
+  }
+  let count = { total: 0, translated: 0 }
+  stats.result.forEach((category) => {
+    // 分類標題(Pseudo、Explicit…)用分類 id 對台服的名稱;分類本身照國際服
+    if (labelOf[category.id]) category.label = labelOf[category.id]
+    category.entries.forEach((item) => {
+      count.total++
+      let zh = byId[item.id] || byHash[hashOf(item.id)] || fromTemplate(item.text)
+      // 台服有些條目本身就是英文,照樣套會變成「English (English)」→ 只有真的有中文才加
+      if (zh && /[一-鿿]/.test(zh)) {
+        item.text = zh + ' (' + item.text + ')'
+        count.translated++
+      }
+    })
+  })
+  return count
+}
+
 let changeLanguage = async (language) => {
   if (language === 'us') {
     getCacheData(language).then(({ items, stats, static, filters }) => {
@@ -117,27 +186,22 @@ let changeLanguage = async (language) => {
       } catch (e) {
         dictNames = {}
       }
+      let statTemplates = null
+      try {
+        let st = await fetch(chrome.runtime.getURL('data/stat-templates.json')).then((res) => res.json())
+        statTemplates = (st && st.templates) || null
+      } catch (e) {
+        statTemplates = null
+      }
       getCacheData('zh_tw').then(({ stats: zh_stats, static: zh_static, filters: zh_filters }) => {
         // items
         let itemStats = translateItems(items, dictNames, translate)
         console.log('[POE2 Trade zh] 道具名稱翻譯', itemStats.translated + '/' + itemStats.total)
         // stats
-        let translate_stat = {}
-        zh_stats.result.forEach((category) => {
-          category.entries.forEach((item) => {
-            translate_stat[item.id] = item.text
-          })
-        })
-        stats.result.forEach((category) => {
-          category.entries.forEach((item) => {
-            let haveTranslate = translate_stat[item.id]
-            if (!!haveTranslate) {
-              item.text = haveTranslate + ' (' + item.text + ')'
-            }
-          })
-        })
+        let statCount = fillStatText(stats, zh_stats, statTemplates)
+        console.log('[POE2 Trade zh] 詞綴翻譯', statCount.translated + '/' + statCount.total)
         // filter
-        filters = zh_filters;
+        overlayFilters(filters, zh_filters)
         // static
         let translate_static = {}
         let translate_label = {}
@@ -145,7 +209,8 @@ let changeLanguage = async (language) => {
           // 3.9 hotfix
           let rowData = zh_static.result[objectKey]
           if (!!rowData.entries) {
-            translate_label[objectKey] = rowData.label
+            // 用分類 id 對,不用陣列位置:兩邊順序不保證一樣
+            translate_label[rowData.id || objectKey] = rowData.label
             rowData = rowData.entries
           }
           rowData.forEach((item) => {
@@ -156,7 +221,8 @@ let changeLanguage = async (language) => {
           // 3.9 hotfix
           let rowData = static.result[objectKey]
           if (!!rowData.entries) {
-            rowData.label = translate_label[objectKey]
+            let zhLabel = translate_label[rowData.id || objectKey]
+            if (zhLabel) rowData.label = zhLabel
             rowData = rowData.entries
           }
           rowData.forEach((item) => {
@@ -318,4 +384,7 @@ chrome.runtime.onStartup.addListener(() => refreshCacheIfStale())
 chrome.runtime.onMessage.addListener((message) => {
   // 不回應(無 sendResponse):傳送端為 fire-and-forget
   if (!!message && message.type === 'p2t-cache-check') refreshCacheIfStale()
+  // 開發用:未封裝載入(manifest 沒有 update_url)時,開 trade2 網址加 #p2t-reload 就重新載入擴充,
+  // 不用跑到 brave://extensions 按。商店版有 update_url,不會觸發。
+  if (!!message && message.type === 'p2t-dev-reload' && !('update_url' in chrome.runtime.getManifest())) chrome.runtime.reload()
 })

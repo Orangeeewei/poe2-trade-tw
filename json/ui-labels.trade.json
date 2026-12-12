@@ -30,7 +30,13 @@
     "No Price": "未標價",
     "Direct Whisper": "直接密語",
     "Copied to Clipboard": "已複製到剪貼簿",
-    "_說明": "Verified 在 translate.zh_TW.json 為「已認證」,此處依台服客戶端用語覆寫為「已驗證」"
+    "_說明": "Verified 在 translate.zh_TW.json 為「已認證」,此處依台服客戶端用語覆寫為「已驗證」",
+    "PoE2 - Conquerors of Wraeclast": "PoE2 - 瓦爾克拉斯征服者",
+    "PoE2 - HC Conquerors of Wraeclast": "PoE2 - 專家模式 瓦爾克拉斯征服者",
+    "PoE2 - Standard": "PoE2 - 標準模式",
+    "PoE2 - Hardcore": "PoE2 - 專家模式",
+    "Conquerors of Wraeclast": "瓦爾克拉斯征服者",
+    "HC Conquerors of Wraeclast": "專家模式 瓦爾克拉斯征服者"
   },
   "keepEnglish": []
 }

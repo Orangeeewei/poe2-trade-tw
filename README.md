@@ -45,9 +45,9 @@
 | 檔案 | 執行環境 | 做什麼 |
 |------|----------|--------|
 | `js/background.js` | service worker | 抓國際服與台服交易 API 的道具、詞綴清單(`/api/trade2/data/*`),依 id 對照組成翻譯資料,快取在本機 |
-| `js/app.js` | content script(document_start) | 把翻譯資料寫進頁面的 localStorage,注入下面兩支頁面層腳本 |
-| `js/inject.js` | 頁面層 | 攔下網站對 `/api/trade2/data/{items,stats,static,filters}` 的請求,直接回傳翻譯資料 → 搜尋介面變中文 |
-| `js/copy-en.js` | 頁面層 | 記下 `/api/trade2/fetch/` 回傳的原始英文物品資料;按複製時把剪貼簿內容換成英文 |
+| `js/app.js` | content script(document_start) | 把翻譯資料寫進頁面的 localStorage,並告訴頁面層擴充網址與語系 |
+| `js/inject.js` | 頁面層(MAIN world,document_start) | 攔下網站對 `/api/trade2/data/{items,stats,static,filters}` 的請求,直接回傳翻譯資料 → 搜尋介面變中文;把網站介面語系切成 zh-TW 並補上擴充的介面字典 |
+| `js/copy-en.js` | 頁面層(MAIN world) | 記下 `/api/trade2/fetch/` 回傳的原始英文物品資料;按複製時把剪貼簿內容換成英文 |
 | `js/result.js` | content script | 結果卡的詞綴:依交易站 stat id 對照台服官方文字,改成中英雙語 |
 | `js/engine.js` | content script | 其餘文字:名稱、底材、屬性、介面標籤,以及 `result.js` 對不上的詞綴,用 `data/` 的官方模板翻 |
 
@@ -76,6 +76,7 @@ node tests/test_inject.js
 node tests/test_items.js
 node tests/test_modshape.js
 node tests/test_copy_en.js
+node tests/test_stats.js
 ```
 
 打包成商店上傳檔(只含擴充必要檔,不含 `tools/`、`tests/`、`docs/`):

@@ -19,6 +19,18 @@
       },
       {
          "js": [
+            "js/inject.js",
+            "js/copy-en.js",
+            "js/translate.zh_TW.js"
+         ],
+         "matches": [
+            "https://www.pathofexile.com/trade2/*"
+         ],
+         "run_at": "document_start",
+         "world": "MAIN"
+      },
+      {
+         "js": [
             "js/result.js"
          ],
          "matches": [
@@ -52,7 +64,7 @@
       "storage",
       "unlimitedStorage"
    ],
-   "version": "0.1.7",
+   "version": "0.1.8",
    "web_accessible_resources": [
       {
          "matches": [
@@ -66,6 +78,7 @@
             "json/translate.zh_TW.json",
             "json/ui-labels.trade.json",
             "json/mod-names.zh_TW.json",
+            "json/item-affix-names.zh_TW.json",
             "data/dict.json",
             "data/stat-templates.json",
             "data/version.json"

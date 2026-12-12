@@ -76,6 +76,13 @@ function bootInject(lsInit, doc) {
   new Function('window', 'document', 'localStorage', 'Response', 'Event', 'setTimeout', src)(win, doc, ls, FakeResponse, FakeEvent, setTimeout);
   return { win, ls, realFetchCalls };
 }
+// 指定真正的 fetch,回傳被 inject.js 包過的 window
+function bootInjectWith(lsInit, doc, realFetch) {
+  const win = { fetch: realFetch, XMLHttpRequest: FakeXHR };
+  const src = fs.readFileSync(PROJ + '/js/inject.js', 'utf8');
+  new Function('window', 'document', 'localStorage', 'Response', 'Event', 'setTimeout', src)(win, doc, makeLocalStorage(lsInit), FakeResponse, FakeEvent, setTimeout);
+  return win;
+}
 
 (async () => {
   console.log('=== PART F1: inject.js fetch 攔截 ===');
@@ -97,6 +104,35 @@ function bootInject(lsInit, doc) {
     const r4 = await win.fetch('https://www.pathofexile.com/api/trade2/search/poe2');
     check('非資料端點放行到真正的 fetch', r4, 'REAL');
     check('放行的 URL 正確', realFetchCalls, ['https://www.pathofexile.com/api/trade2/search/poe2']);
+  }
+
+  console.log('=== PART F1b: 網站介面文字(gettext 目錄)===');
+  {
+    globalThis.location = { origin: 'https://www.pathofexile.com' };
+    const doc = makeDocument();
+    doc.documentElement.lang = 'en';
+    doc.documentElement.setAttribute('data-p2t-base', 'chrome-extension://abc/');
+    const calls = [];
+    const inj = bootInjectWith({}, doc, (u) => { calls.push(u); return Promise.resolve({ json: async () => ({ 'Search Items...': '搜尋道具...' }) }); });
+    check('<html lang> 改成 zh-TW', doc.documentElement.lang, 'zh-TW');
+    const sources = [];
+    inj.localeContext = { addTranslationSource: (s) => sources.push(s) };
+    check('網站建立 localeContext 時加上擴充字典來源', sources, [{ zh_TW: 'https://www.pathofexile.com/__p2t/ui.zh_TW.json' }]);
+    const cat = await (await inj.fetch(sources[0].zh_TW)).json();
+    check('字典來源讀擴充內的 translate.zh_TW.json', calls, ['chrome-extension://abc/json/translate.zh_TW.json']);
+    check('轉成 gettext 目錄格式', cat.translations[''][ 'Search Items...'], { msgid: 'Search Items...', msgstr: ['搜尋道具...'] });
+    check('目錄 charset 與官方一致', cat.charset, 'utf-8');
+
+    const inj2 = bootInjectWith({}, doc, (u, init) => { calls.push(init.headers); return Promise.resolve('REAL'); });
+    await inj2.fetch('/api/trade2/fetch/abc', { headers: { 'Accept-Language': 'zh-TW', Accept: 'application/json' } });
+    check('API 請求的 Accept-Language 改回 en-US', calls[calls.length - 1], { 'Accept-Language': 'en-US', Accept: 'application/json' });
+  }
+  {
+    // 使用者選「還原英文」→ 不動網站語系
+    const doc = makeDocument();
+    doc.documentElement.lang = 'en';
+    bootInject({ 'p2t-lang': 'us' }, doc);
+    check('還原英文時 <html lang> 不動', doc.documentElement.lang, 'en');
   }
 
   console.log('=== PART F2: inject.js 資料未就緒時等待 ready 事件 ===');
@@ -185,7 +221,13 @@ function bootInject(lsInit, doc) {
   }
   {
     const { doc, ls, injected } = bootApp({ updated: 1000, translation: TRANSLATION }, {});
-    check('注入 inject.js、copy-en.js 與 translate.zh_TW.js', injected, ['js/inject.js', 'js/copy-en.js', 'js/translate.zh_TW.js']);
+    check('記下擴充網址給 inject.js', doc._attrs['data-p2t-base'], '');
+    check('記下語系給 inject.js', ls.getItem('p2t-lang'), 'zh_tw');
+    const manifest = JSON.parse(fs.readFileSync(PROJ + '/manifest.json', 'utf8'));
+    const main = manifest.content_scripts.find((c) => c.world === 'MAIN');
+    check('頁面層腳本由 manifest 以 MAIN world 在 document_start 載入',
+      main && [main.run_at, main.js], ['document_start', ['js/inject.js', 'js/copy-en.js', 'js/translate.zh_TW.js']]);
+    check('app.js 不再用 <script> 注入', injected, ['']);
     check('stats 寫入 localStorage', JSON.parse(ls.getItem('lscache-trade2stats')), STATS_ZH);
     check('static 寫到 lscache-trade2data', JSON.parse(ls.getItem('lscache-trade2data'))[0].label, '通貨');
     check('local-updated 記為 updated', ls.getItem('local-updated'), '1000');

@@ -1,5 +1,53 @@
 # 更新日誌
 
+## 0.1.8 — 2026-12-12
+
+### 跟上 PoE2 1.0（瓦爾克拉斯征服者）
+
+- `data/` 換成 1.0.0.1 的官方資料匯出：名稱 10,428 → 11,658、整句描述 20,216 → 22,828、
+  詞綴模板 28,240 → 31,888。1.0 拿掉的舊條目留著，標準聯盟的舊物品還翻得出來。
+- 篩選器詞綴補翻：1.0 開服時台服交易站只收 6,075 條詞綴，國際服有 8,779 條，差的 2,707 條原本整條英文
+  （crafted 815、fractured 789、explicit 854 最多）。`background.js` 的 `fillStatText` 改成三段對照：
+  台服同 id → 同一個 stat hash 在其他分類的中文 → `stat-templates.json` 官方模板。
+  實測 12/12 兩邊 API：國際服 8,923 條全部留在選單裡，8,733 條（98%）有中文，剩 190 條台服跟遊戲檔都沒有對應句，
+  維持英文。選項文字是「中文 (English)」，打中文或英文都搜得到。
+- 台服有些條目本身就是英文，以前會組成「English (English)」，現在沒有中文就只放英文。
+- 清單一律照國際服：篩選器（filters）以前直接整份換成台服的，台服多出或少掉的篩選、選項會跟著變。
+  新的 `overlayFilters` 結構照國際服，只用 id 換文字；通貨分類名稱也改用分類 id 對，不再靠陣列位置。
+  12/12 重掃：詞綴 8,923、道具 4,261、通貨 689、篩選器 204 條，id 跟國際服逐條相同。
+- `TRANSLATION_BUILD` 3 → 6：擴充重新載入後會自動重組翻譯，不用手動清快取。
+- 新增 `tests/test_stats.js`。
+
+### 修正：停用快取重新整理後，搜尋介面整片變回英文
+
+- `inject.js` 以前是 `app.js` 用 `<script src>` 插進頁面，這種插法是非同步的。開發者工具勾了停用快取時，
+  網站自己的程式先跑、先打 `/api/trade2/data/*`，攔截還沒掛上，拿到的就是英文。
+  改成在 manifest 用 `world: "MAIN"` + `document_start` 載入 `inject.js`、`copy-en.js`、`translate.zh_TW.js`，
+  保證比網站任何程式都早。`app.js` 改成只寫資料，另外把擴充網址（`data-p2t-base`）和語系（`p2t-lang`）留給頁面層。
+
+### 修正：1.0 網站的按鈕與欄位名稱是英文
+
+- 1.0 的網站改用 gettext 目錄（`window.localeContext`）翻介面，舊的全域 `__` 字典沒人讀了，
+  「Search Items...」「Activate Live Search」「Clear」「Hide Filters」這些都退回英文。
+  這個翻譯器在語系是英文時直接回原文，所以 `inject.js` 開機前把 `<html lang>` 改成 `zh-TW`
+  （網站會順便載官方的 zh_TW 目錄），再把 `json/translate.zh_TW.json`（1,241 條）轉成同一種格式加成第二份來源，
+  官方有的以官方為準。選「還原英文」時不動。
+- 1.0 聯盟名稱（瓦爾克拉斯征服者、專家模式）補進 `json/ui-labels.trade.json`。聯盟選單在 vue-multiselect 裡，
+  翻譯引擎整個略過，所以 `engine.js` 另外加 `leaguePass`，只換跟聯盟名完全相同的文字節點。
+- `json/item-affix-names.zh_TW.json` 補進 `web_accessible_resources`，不然內容腳本讀不到，魔法物品名只翻得到底材。
+- 開發用：未封裝載入時，開 trade2 網址加 `#p2t-reload` 會重新載入擴充（商店版有 `update_url`，不會觸發）。
+
+### 新增：魔法物品前後綴名、稀有物品隨機名中文化
+
+- 新檔 `json/item-affix-names.zh_TW.json`：由 1.0.0.2 遊戲資料的 `Mods.Name`（物品詞綴，前綴 634、後綴 542）
+  與 `Words.Text2`（稀有名前字 179、後字 429）中英逐列對照產生，產生腳本 `tools/build-affix-names.js`。
+- `engine.js` 的 `translateItemName` 照遊戲 ClientStrings 的組字規則拼：「Crackling Cultist Bow of the Panther」→
+  「劈哩啪啦的豹之教徒之弓」，「Tranquil Urge」→「寧靜 迅步」。底材必須是已知名稱、前後綴都要在表裡才翻，
+  其他英文不會被誤判。
+
+- 改成中文介面後網站打 API 會帶 `Accept-Language: zh-TW`，`inject.js` 把它改回 `en-US`，
+  物品資料維持英文原文（`copy-en.js`、`result.js` 靠英文比對）。
+
 ## 0.1.7 — 2026-09-26
 
 ### 修正:結果卡「複製物品」夾中文,貼進 PoB 認不得底材
