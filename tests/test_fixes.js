@@ -228,6 +228,12 @@ for (const [en, zh] of [['Explosion', '爆炸'], ['Buff', '增益效果'], ['Pro
   hook.translateTextNode(node);
   check('E node "' + en + '"', node.nodeValue, zh);
 }
+// 給予技能連結文字:台服沒收的 1.0 技能(Shadowstep)
+{
+  const node = tn('Level 5 Shadowstep');
+  hook.translateTextNode(node);
+  check('E node "Level 5 Shadowstep"', node.nodeValue, 'Level 5 潛影步伐');
+}
 // 迴歸:官方整名不得被文化前綴規則拆掉
 const vaalArc = hook.translateLine('Vaal Arc');
 check('E reg "Vaal Arc" not split by culture prefix', vaalArc === null || vaalArc === '瓦爾．電弧', true);

@@ -1,5 +1,16 @@
 # 更新日誌
 
+## 0.1.9 — 2026-12-14
+
+- 1.0 新詞綴補上灰色英文：台服交易站還沒收的詞綴，`result.js` 對不到就交給 `engine.js` 用官方模板翻，
+  以前翻完只剩中文。現在 `result.js` 放手時把原文記在 `data-p2t-en`，`engine.js` 翻好後照原本樣式補一行英文。
+- 「Hits with this Weapon Impale」的台服模板寫成「以此MartialWeapon造成的擊中」，標籤沒代換。
+  讀模板時把 `MartialWeapon` 換成「武器」（物品詞綴與篩選器都會用到），`TRANSLATION_BUILD` 6 → 7。
+- 台服沒收的 1.0 技能，「給予技能」後面的連結文字（例：`Level 5 Shadowstep`）原本整段英文，
+  現在照字典換成「Level 5 潛影步伐」。
+- 抽查 8 件 1.0 新傳奇（Bonemeld、Siegebreaker、Abyssus、Nightwalker、The Leviathan、Ashcaller、
+  Riptide、Windripper），各看前 3 筆，詞綴都是中文加灰色英文。
+
 ## 0.1.8 — 2026-12-12
 
 ### 跟上 PoE2 1.0（瓦爾克拉斯征服者）

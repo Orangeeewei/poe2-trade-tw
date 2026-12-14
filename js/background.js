@@ -1,6 +1,6 @@
 // 翻譯資料的組法版本:組法改了(例如道具名稱改用 dict.json 對照)就 +1,
 // refreshCacheIfStale 看到存的版本不同會重組一次,不必等 24 小時快取過期。
-const TRANSLATION_BUILD = 6
+const TRANSLATION_BUILD = 7
 
 chrome.storage.onChanged.addListener((changes) => {
   for (let key in changes) {
@@ -188,7 +188,10 @@ let changeLanguage = async (language) => {
       }
       let statTemplates = null
       try {
-        let st = await fetch(chrome.runtime.getURL('data/stat-templates.json')).then((res) => res.json())
+        // 台服模板把「this Weapon」寫成沒代換的 MartialWeapon 標籤
+        let st = await fetch(chrome.runtime.getURL('data/stat-templates.json'))
+          .then((res) => res.text())
+          .then((t) => JSON.parse(t.replace(/MartialWeapon/g, '武器')))
         statTemplates = (st && st.templates) || null
       } catch (e) {
         statTemplates = null

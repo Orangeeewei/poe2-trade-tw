@@ -145,6 +145,8 @@
     }
     keepNames = new Set([...((dict && dict.keepNames) || []), ...((tradeUi && tradeUi.keepEnglish) || [])]);
     statTemplates = (stats && stats.templates) || null;
+    // 台服模板把「this Weapon」寫成沒代換的 MartialWeapon 標籤
+    if (statTemplates) statTemplates = JSON.parse(JSON.stringify(statTemplates).replace(/MartialWeapon/g, '武器'));
     statTemplatesLower = null;
     if (statTemplates) {
       statTemplatesLower = new Map();
@@ -505,6 +507,14 @@
       return true;
     }
 
+    // 2b) 給予技能的連結文字「Level 5 Shadowstep」,照 result.js 的寫法留 Level、換技能名
+    const lv = trimmed.match(/^(Level \d+ )(.+)$/);
+    if (lv && nameMap.get(lv[2])) {
+      if (isKept()) return false;
+      setNodeValue(node, raw.replace(trimmed, () => lv[1] + nameMap.get(lv[2])));
+      return true;
+    }
+
     // 2a) 魔法/稀有物品名:「前綴 底材 後綴」或「隨機前字 後字」
     const itemName = translateItemName(trimmed);
     if (itemName) {
@@ -822,6 +832,19 @@
     for (const node of nodes) {
       translateTextNode(node);
       processed.add(node);
+    }
+    addEnglishLines();
+  }
+
+  // result.js 對不到台服的詞綴(1.0 新詞綴)交給本引擎翻,翻好後照 result.js 的樣子補一行灰色英文
+  function addEnglishLines() {
+    for (const el of document.querySelectorAll('[data-p2t-en]:not(.zh-done)')) {
+      if (!CJK_RE.test(el.textContent)) continue;
+      const en = document.createElement('div');
+      en.style.cssText = 'color: #83838d;font-size: 12px;';
+      en.textContent = el.dataset.p2tEn;
+      el.classList.add('zh-done');
+      el.appendChild(en);
     }
   }
 

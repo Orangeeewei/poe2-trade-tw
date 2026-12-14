@@ -167,6 +167,7 @@ const translate = () => {
         // console.log('================')
         if (!!usString === false || !!zhString === false) {
           //   console.log('Mismatch', field, usString, zhString)
+          elm.dataset.p2tEn = originalString // engine.js 翻好後補回灰色英文
           elm.classList.add('translated')
           return
         }
@@ -297,6 +298,7 @@ const translate = () => {
         // 翻不出有效中文(模板對不上 / 暫無譯文)→ 保留原文不改寫,
         // 只標記 translated 讓 engine.js 接手(它會用官方 stat_descriptions 模板再試一次)
         if (!zhString || !/[一-鿿]/.test(zhString)) {
+          elm.dataset.p2tEn = originalString // engine.js 翻好後補回灰色英文
           elm.classList.add('translated')
           return
         }
