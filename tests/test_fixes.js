@@ -21,7 +21,7 @@ console.log('=== PART B: engine.js advanced-mod-info suffix strip (real engine.j
 let src = fs.readFileSync(PROJ + '/js/engine.js', 'utf8');
 src = src.replace(
   /if \(document\.readyState === 'loading'\) \{[\s\S]*?\n  \}\n\}\)\(\);\s*$/,
-  'Object.assign(__hook, { buildIndexes, translateTextNode, translateLine, translateBadge, setAffixNames, translateItemName });\n})();'
+  'Object.assign(__hook, { buildIndexes, translateTextNode, translateLine, translateBadge, setAffixNames, translateItemName, setSiteUi, siteZh });\n})();'
 );
 if (!/Object\.assign\(__hook/.test(src)) { console.log('FAIL could not inject hook into engine.js'); fail++; }
 const hook = {};
@@ -46,6 +46,18 @@ hook.buildIndexes(dict, tradeUi, legacyUi, stats, modn);
   check('只有底材不當魔法名', hook.translateItemName('Cultist Bow'), null);
   check('不認得的字不動', hook.translateItemName('Crackling Banana of the Panther'), null);
   check('物件內建屬性名不誤判', hook.translateItemName('constructor toString'), null);
+}
+
+// pathofexile2.com 網站介面字(json/site-ui.zh_TW.json,官方 zh_TW 目錄)
+{
+  hook.setSiteUi(JSON.parse(fs.readFileSync(PROJ + '/json/site-ui.zh_TW.json', 'utf8')).labels);
+  check('整句:Show Filters', hook.siteZh('Show Filters'), '顯示篩選');
+  check('前後空白不影響', hook.siteZh('  Search \n'), '搜尋');
+  check('「+ 」前綴照舊站寫法', hook.siteZh('+ Add Stat Filter'), '+ 新增數值過濾');
+  check('結果數(符合數帶 +)', hook.siteZh('Showing 100 results (10000+ matched)'), '顯示 100 筆結果 (10000+ 筆符合)');
+  check('結果數(一般)', hook.siteZh('Showing 20 results (1,234 matched)'), '顯示 20 筆結果 (1,234 筆符合)');
+  check('只認整句,不翻片段', hook.siteZh('Search Items for sale'), null);
+  check('不認得的字不動', hook.siteZh('Full release'), null);
 }
 
 // EXACT regex + strip logic as edited into engine.js statLinePass

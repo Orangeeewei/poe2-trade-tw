@@ -112,10 +112,11 @@
       zh: (m) => '刊登於 ' + (/^an?$/i.test(m[1]) ? '1' : m[1]) + ' ' + TIME_WORD[m[2].toLowerCase()] + '前' },
     { re: /^(a|an|\d+)\s+(second|minute|hour|day|week|month|year)s?\s+ago$/i,
       zh: (m) => (/^an?$/i.test(m[1]) ? '1' : m[1]) + ' ' + TIME_WORD[m[2].toLowerCase()] + '前' },
-    { re: /^Showing\s+([\d,]+)\s+Results?\s+\(([\d,]+)\s+Matched\)$/i,
-      zh: (m) => '顯示 ' + m[1] + ' 筆結果(符合 ' + m[2] + ' 筆)' },
-    { re: /^([\d,]+)\s+Results?\s+\(([\d,]+)\s+Matched\)$/i,
-      zh: (m) => m[1] + ' 筆結果(符合 ' + m[2] + ' 筆)' },
+    // 用詞照官方目錄「顯示 {i} 筆結果」「{i} 筆符合」;符合數超過上限時網站寫成 10000+
+    { re: /^Showing\s+([\d,]+)\s+Results?\s+\(([\d,]+\+?)\s+Matched\)$/i,
+      zh: (m) => '顯示 ' + m[1] + ' 筆結果 (' + m[2] + ' 筆符合)' },
+    { re: /^([\d,]+)\s+Results?\s+\(([\d,]+\+?)\s+Matched\)$/i,
+      zh: (m) => m[1] + ' 筆結果 (' + m[2] + ' 筆符合)' },
   ];
 
   // 詞綴數值樣式:① 括號範圍 (N-N) / +(N-N) ② 一般單一數字(範圍分支較長,放前面)
@@ -181,7 +182,11 @@
     for (const [en, zh] of Object.entries((tradeUi && tradeUi.labels) || {})) {
       if (en.startsWith('_')) continue;
       uiMap.set(en.toLowerCase(), zh);
-      if (en.startsWith('PoE2 - ')) leagueMap.set(en, zh);
+      if (en.startsWith('PoE2 - ')) {
+        leagueMap.set(en, zh);
+        // pathofexile2.com 的聯盟選單不帶「PoE2 - 」
+        if (IS_POE2_SITE) leagueMap.set(en.slice(7), zh.replace(/^PoE2 - /, ''));
+      }
     }
 
     nameMap = new Map();
@@ -811,11 +816,61 @@
     }
   }
 
+  // pathofexile2.com 不能切網站語系(見 inject.js),網站自己的介面字(按鈕、標題、提示)就照
+  // 舊站官方中文目錄(json/site-ui.zh_TW.json)整句換掉。只認整句完全相同(可帶「+ 」前綴),
+  // 搜尋禁區裡也做;下拉選單的選項清單(上千條詞綴)不碰。舊站由網站自己翻,不跑這段。
+  const IS_POE2_SITE = typeof location !== 'undefined' && /(^|\.)pathofexile2\.com$/.test(location.hostname);
+  let siteUi = null;
+  function setSiteUi(labels) { siteUi = labels ? new Map(Object.entries(labels)) : null; }
+  function siteZh(s) {
+    const t = s.replace(/\s+/g, ' ').trim();
+    if (siteUi.has(t)) return siteUi.get(t);
+    const plus = t.match(/^\+\s*(.+)$/);
+    if (plus && siteUi.has(plus[1])) return '+ ' + siteUi.get(plus[1]);
+    for (const p of SITE_PATTERNS) {
+      const m = t.match(p.re);
+      if (m) return p.zh(m);
+    }
+    return null;
+  }
+  const OPTION_LIST = 'multiselect__content-wrapper';
+  function sitePass(root) {
+    if (!siteUi || !root || root.nodeType !== 1) return;
+    if (root.closest('.' + OPTION_LIST)) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (n.nodeType === 1) {
+          return (SKIP_TAGS.has(n.tagName.toUpperCase()) || n.classList.contains(OPTION_LIST))
+            ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+        }
+        return /[A-Za-z]/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+      },
+    });
+    let n;
+    while ((n = walker.nextNode())) {
+      const zh = siteZh(n.nodeValue);
+      if (zh) setNodeValue(n, zh);
+    }
+    const els = [...root.querySelectorAll(ATTR_SEL)];
+    if (root.matches(ATTR_SEL)) els.push(root);
+    for (const el of els) {
+      for (const a of ATTR_LIST) {
+        const v = el.getAttribute(a);
+        const zh = v && /[A-Za-z]/.test(v) && siteZh(v);
+        if (!zh) continue;
+        el.setAttribute(a, zh);
+        if (!el.__p2tAttrSet) el.__p2tAttrSet = {};
+        el.__p2tAttrSet[a] = zh;
+      }
+    }
+  }
+
   function walk(root) {
     if (!uiMap) return;
     leaguePass();
     root = root || document.body;
     if (!root) return;
+    sitePass(root);
     statLinePass(root);
     translateAttrs(root);
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -935,6 +990,10 @@
       ]);
       if (!dict || !dict.names) return;
       buildIndexes(dict, tradeUi, legacyUi, stats, modn);
+      if (IS_POE2_SITE) {
+        const site = await loadJson('json/site-ui.zh_TW.json');
+        setSiteUi(site && site.labels);
+      }
       setAffixNames(affix);
       walk(document.body);
       startObserver();

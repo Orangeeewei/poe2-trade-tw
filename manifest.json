@@ -76,7 +76,7 @@
       "storage",
       "unlimitedStorage"
    ],
-   "version": "0.1.10",
+   "version": "0.1.11",
    "web_accessible_resources": [
       {
          "matches": [
@@ -93,6 +93,7 @@
             "json/ui-labels.trade.json",
             "json/mod-names.zh_TW.json",
             "json/item-affix-names.zh_TW.json",
+            "json/site-ui.zh_TW.json",
             "data/dict.json",
             "data/stat-templates.json",
             "data/version.json"
