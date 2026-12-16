@@ -16,7 +16,8 @@
   if (window.__p2tInjected) return;
   window.__p2tInjected = true;
 
-  const API_RE = /\/api\/trade2\/data\/(items|stats|static|filters)(?:[?#].*)?$/;
+  // trade2 = www.pathofexile.com/trade2,trade = pathofexile2.com/trade
+  const API_RE = /\/api\/trade2?\/data\/(items|stats|static|filters)(?:[?#].*)?$/;
   // API 端點名 → app.js 寫入的 localStorage key 尾字(static 歷來存成 data)
   const KEY_OF = { items: 'items', stats: 'stats', static: 'data', filters: 'filters' };
   const DATA_WAIT_MS = 2500;
@@ -71,7 +72,9 @@
   // 使用者選「還原英文」時不動(app.js 把選項記在 localStorage 的 p2t-lang)。
   const UI_SRC = '/__p2t/ui.zh_TW.json';
   let uiZh = false;
-  try { uiZh = localStorage.getItem('p2t-lang') !== 'us'; } catch (e) { /* ignore */ }
+  // pathofexile2.com 的語系跟著網址與網域走,zh_TW 對應到別的網域;把 <html lang> 改成 zh-TW 會讓它的
+  // 路由卡住、整頁空白。這個網域只翻資料與結果卡,介面文字交給 engine.js。
+  try { uiZh = localStorage.getItem('p2t-lang') !== 'us' && !/(^|\.)pathofexile2\.com$/.test(location.hostname); } catch (e) { /* ignore */ }
   if (uiZh) {
     try { document.documentElement.lang = 'zh-TW'; } catch (e) { /* ignore */ }
     let ctx;

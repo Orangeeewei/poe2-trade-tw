@@ -43,7 +43,8 @@ let writeTranslation = (translation) => {
     let known = new Set(Object.keys(LS_KEYS).flatMap((k) => [LS_KEYS[k], LS_KEYS[k] + '-cacheexpiration']))
     for (let i = localStorage.length - 1; i >= 0; i--) {
       let key = localStorage.key(i)
-      if (key && key.indexOf('lscache-trade2') === 0 && !known.has(key)) localStorage.removeItem(key)
+      // pathofexile2.com/trade 用 lscache-trade<items|stats|…> 快取
+      if (key && !known.has(key) && /^lscache-trade(2|items|stats|data|static|filters)/.test(key)) localStorage.removeItem(key)
     }
   } catch (e) { /* ignore */ }
   return ok

@@ -101,6 +101,9 @@ function bootInjectWith(lsInit, doc, realFetch) {
     const r3 = await win.fetch({ url: 'https://www.pathofexile.com/api/trade2/data/stats' });
     check('Request 物件(有 .url)也攔', (await r3.json()).result[0].label, '偽屬性');
 
+    const r3b = await win.fetch('https://pathofexile2.com/api/trade/data/stats');
+    check('pathofexile2.com 的 /api/trade/data 也攔', (await r3b.json()).result[0].label, '偽屬性');
+
     const r4 = await win.fetch('https://www.pathofexile.com/api/trade2/search/poe2');
     check('非資料端點放行到真正的 fetch', r4, 'REAL');
     check('放行的 URL 正確', realFetchCalls, ['https://www.pathofexile.com/api/trade2/search/poe2']);

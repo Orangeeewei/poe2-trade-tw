@@ -402,7 +402,7 @@
 
   // ---------------------------------------------------------------- 攔截
 
-  const FETCH_RE = /\/api\/trade2\/fetch\//;
+  const FETCH_RE = /\/api\/trade2?\/fetch\//; // trade2 = www.pathofexile.com,trade = pathofexile2.com
   const urlOf = (u) => (typeof u === 'string' ? u : (u && (u.url || u.href)) || '');
 
   const origFetch = window.fetch;

@@ -13,7 +13,9 @@
             "js/app.js"
          ],
          "matches": [
-            "https://www.pathofexile.com/trade2/*"
+            "https://www.pathofexile.com/trade2/*",
+            "https://pathofexile2.com/trade*",
+            "https://www.pathofexile2.com/trade*"
          ],
          "run_at": "document_start"
       },
@@ -24,7 +26,9 @@
             "js/translate.zh_TW.js"
          ],
          "matches": [
-            "https://www.pathofexile.com/trade2/*"
+            "https://www.pathofexile.com/trade2/*",
+            "https://pathofexile2.com/trade*",
+            "https://www.pathofexile2.com/trade*"
          ],
          "run_at": "document_start",
          "world": "MAIN"
@@ -34,7 +38,9 @@
             "js/result.js"
          ],
          "matches": [
-            "https://www.pathofexile.com/trade2/*"
+            "https://www.pathofexile.com/trade2/*",
+            "https://pathofexile2.com/trade*",
+            "https://www.pathofexile2.com/trade*"
          ],
          "run_at": "document_end"
       },
@@ -43,7 +49,9 @@
             "js/engine.js"
          ],
          "matches": [
-            "https://www.pathofexile.com/trade2/*"
+            "https://www.pathofexile.com/trade2/*",
+            "https://pathofexile2.com/trade*",
+            "https://www.pathofexile2.com/trade*"
          ],
          "run_at": "document_end"
       }
@@ -52,6 +60,10 @@
    "host_permissions": [
       "https://www.pathofexile.com/trade2/*",
       "https://www.pathofexile.com/api/trade2/*",
+      "https://pathofexile2.com/trade*",
+      "https://www.pathofexile2.com/trade*",
+      "https://pathofexile2.com/api/trade/*",
+      "https://www.pathofexile2.com/api/trade/*",
       "https://pathofexile.tw/api/trade2/*"
    ],
    "icons": {
@@ -64,11 +76,13 @@
       "storage",
       "unlimitedStorage"
    ],
-   "version": "0.1.9",
+   "version": "0.1.10",
    "web_accessible_resources": [
       {
          "matches": [
-            "https://www.pathofexile.com/*"
+            "https://www.pathofexile.com/*",
+            "https://pathofexile2.com/*",
+            "https://www.pathofexile2.com/*"
          ],
          "resources": [
             "js/inject.js",

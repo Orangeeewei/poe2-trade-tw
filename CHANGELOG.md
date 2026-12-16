@@ -1,5 +1,13 @@
 # 更新日誌
 
+## 0.1.10 — 2026-12-16
+
+- 支援新網址 `pathofexile2.com/trade`（含 www）：manifest 加上這兩個網域；資料 API 在這裡是
+  `/api/trade/...`（舊站是 `/api/trade2/...`），`inject.js` 與 `copy-en.js` 兩種路徑都攔。
+  `app.js` 一併清掉新站自己的 `lscache-trade<items|stats|…>` 英文快取。
+- 新站的語系跟著網址與網域走，把 `<html lang>` 改成 zh-TW 會讓路由卡住、整頁空白，
+  所以這個網域不切介面語系：詞綴篩選、道具、結果卡照常翻，網站本身的按鈕文字維持英文。
+
 ## 0.1.9 — 2026-12-14
 
 - 1.0 新詞綴補上灰色英文：台服交易站還沒收的詞綴，`result.js` 對不到就交給 `engine.js` 用官方模板翻，
