@@ -1,5 +1,14 @@
 # 更新日誌
 
+## 未發布:油猴版自動更新
+
+- 新增 `userscript/`:由 `tools/build-userscript.js` 從擴充原始碼組出 `poe2-trade-tw.user.js`,
+  `@updateURL` / `@downloadURL` 指向 main 分支的 raw 檔,Tampermonkey 會自己檢查更新。
+  程式整份嵌進腳本,字典執行時照產生當下的 commit 從 jsDelivr 下載。外殼沿用 0.1.9.4 手工移植版
+  (`chrome.*` 改用 IndexedDB 與 GM_xmlhttpRequest、`app.js` 改寫成 syncLocal、油猴選單)。
+- `background.js`:變數 `static` 改名 `static_`(嚴格模式的保留字,油猴版移植時也是這樣改);
+  在 pathofexile2.com 上跑(油猴版)時改抓同網域的 `/api/trade/data/`。擴充本身行為不變。
+
 ## 0.1.11 — 2026-12-16
 
 - pathofexile2.com/trade 的網站按鈕與標題也換成中文（搜尋、清除、顯示／隱藏篩選、啟動線上搜尋、篩選器、

@@ -40,6 +40,18 @@
 
 **遊戲改版後**:擴充圖示 →「清除快取」→ 再按一次「繁體中文化」,新道具、新詞綴就會出現。
 
+### 油猴版(會自動更新)
+
+不想每次手動換資料夾,可以改用油猴腳本,功能跟擴充一樣,更新由 Tampermonkey 自己從 GitHub 抓:
+
+1. 瀏覽器裝 [Tampermonkey](https://www.tampermonkey.net/)。
+2. 打開 [`userscript/poe2-trade-tw.user.js`](https://raw.githubusercontent.com/Orangeeewei/poe2-trade-tw/main/userscript/poe2-trade-tw.user.js),Tampermonkey 會跳出安裝頁,按「安裝」。
+3. 開交易站(`www.pathofexile.com/trade2` 或 `pathofexile2.com/trade`)。第一次要下載字典,等十幾秒會自己套用繁中。
+
+- 擴充和油猴版擇一使用,兩個同時開會互搶。
+- 更新:Tampermonkey 預設每天檢查一次,有新版自己裝;想馬上更新就在 Tampermonkey 的腳本列表按「檢查更新」。
+- 遊戲改版後:Tampermonkey 圖示 → 本腳本的「清除快取並重新下載」。
+
 ## 運作原理
 
 | 檔案 | 執行環境 | 做什麼 |
@@ -88,6 +100,17 @@ python tools/pack-extension.py      # 產生 dist/poe2-trade-zh-<版本>.zip
 發新版:改 `manifest.json` 的版本號 → 在 [`CHANGELOG.md`](CHANGELOG.md) 加一段 `## x.y.z — 日期` → 打包 →
 push、打 tag `v<版本>` → 建 GitHub Release 並附上 zip。商店表單文案見 [`docs/STORE-LISTING.md`](docs/STORE-LISTING.md)。
 
+油猴版:擴充改好、commit 之後跑
+
+```bash
+node tools/build-userscript.js      # 產生 userscript/poe2-trade-tw.user.js 與 .meta.js
+```
+
+再把這兩個檔 commit、push 到 main,裝了油猴版的人就會自動更新(版本號跟 `manifest.json` 一樣,
+版本號沒變 Tampermonkey 不會更新)。程式整份嵌進腳本;字典不嵌,執行時照當下 HEAD 的 commit
+從 jsDelivr 下載,所以 `data/`、`json/` 要先 commit,沒 commit 工具會拒絕產生。
+外殼(`chrome.*` 的替代、`app.js` 的改寫、油猴選單)在 `userscript/template.user.js`。
+
 ## 附帶工具:Exiled Exchange 2 繁中補丁
 
 [Exiled Exchange 2](https://github.com/Kvan7/exiled-exchange-2)(EE2)的繁中資料常落後英文一截,
@@ -114,6 +137,7 @@ python tools/ee2-watch.py --install   # 登入時自動在背景跑:EE2 自動�
 | `js/` | 擴充程式(見「運作原理」) |
 | `data/`、`json/` | 翻譯字典與詞綴模板 |
 | `lib/materialize/` | 選單的 CSS |
+| `userscript/` | 油猴版:外殼模板與產出的腳本(`tools/build-userscript.js` 產生) |
 | `tests/` | 測試(不打包進擴充) |
 | `tools/` | 打包腳本與 EE2 補丁工具(不打包進擴充) |
 | `docs/` | 商店上架文案與截圖 |

@@ -163,9 +163,9 @@ let fillStatText = (stats, zh_stats, templates) => {
 
 let changeLanguage = async (language) => {
   if (language === 'us') {
-    getCacheData(language).then(({ items, stats, static, filters }) => {
+    getCacheData(language).then(({ items, stats, static: static_, filters }) => {
       chrome.storage.local.set({
-        translation: { items, stats, static, filters },
+        translation: { items, stats, static: static_, filters },
         status: 'done',
         updated: +new Date(),
         translationBuild: TRANSLATION_BUILD,
@@ -173,7 +173,7 @@ let changeLanguage = async (language) => {
     })
   }
   if (language === 'zh_tw') {
-    getCacheData('us').then(async ({ items, stats, static, filters }) => {
+    getCacheData('us').then(async ({ items, stats, static: static_, filters }) => {
       const translateFile = chrome.runtime.getURL('json/translate.json')
       let translate = await fetch(translateFile).then((res) => res.json())
       const passivesNotableFile = chrome.runtime.getURL('json/passivesNotable.json')
@@ -220,9 +220,9 @@ let changeLanguage = async (language) => {
             translate_static[item.id] = item.text
           })
         })
-        Object.keys(static.result).forEach((objectKey) => {
+        Object.keys(static_.result).forEach((objectKey) => {
           // 3.9 hotfix
-          let rowData = static.result[objectKey]
+          let rowData = static_.result[objectKey]
           if (!!rowData.entries) {
             let zhLabel = translate_label[rowData.id || objectKey]
             if (zhLabel) rowData.label = zhLabel
@@ -237,7 +237,7 @@ let changeLanguage = async (language) => {
         })
         // finish
         chrome.storage.local.set({
-          translation: { items, stats, static, passivesNotable, filters },
+          translation: { items, stats, static: static_, passivesNotable, filters },
           status: 'done',
           updated: +new Date(),
           statusUI: 'progress',
@@ -343,13 +343,15 @@ let getCacheData = (language) => {
 
 let fetchData = {
   async us() {
-    let us_url = 'https://www.pathofexile.com/api/trade2/data/'
+    // 油猴版跑在網頁裡:在 pathofexile2.com 就抓同網域的 /api/trade/data/(同一份國際服資料)。
+    // 擴充的 service worker 的 location 是擴充自己的網址,一律走 www.pathofexile.com。
+    let us_url = typeof location !== 'undefined' && /(^|\.)pathofexile2\.com$/.test(location.hostname) ? location.origin + '/api/trade/data/' : 'https://www.pathofexile.com/api/trade2/data/'
     let items = await fetch(`${us_url}items`).then((res) => res.json())
     let stats = await fetch(`${us_url}stats`).then((res) => res.json())
-    let static = await fetch(`${us_url}static`).then((res) => res.json())
+    let static_ = await fetch(`${us_url}static`).then((res) => res.json())
     let filters = await fetch(`${us_url}filters`).then((res) => res.json())
     // cachedAt:getCacheData 判斷過期(超過 24 小時或缺此欄位)用
-    let data = { items, stats, static, filters, cachedAt: +new Date() }
+    let data = { items, stats, static: static_, filters, cachedAt: +new Date() }
     chrome.storage.local.set({ cache_us: data })
     return data
   },
@@ -357,10 +359,10 @@ let fetchData = {
     let us_url = 'https://pathofexile.tw/api/trade2/data/'
     try {
       let stats = await fetch(`${us_url}stats`).then((res) => res.json())
-      let static = await fetch(`${us_url}static`).then((res) => res.json())
+      let static_ = await fetch(`${us_url}static`).then((res) => res.json())
       let filters = await fetch(`${us_url}filters`).then((res) => res.json())
       // cachedAt:getCacheData 判斷過期(超過 24 小時或缺此欄位)用
-      let data = { stats, static, filters, cachedAt: +new Date() }
+      let data = { stats, static: static_, filters, cachedAt: +new Date() }
       chrome.storage.local.set({ cache_zh_tw: data })
       return data
     } catch (error) {
